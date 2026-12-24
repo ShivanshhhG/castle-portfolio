@@ -113,19 +113,47 @@ function gold(X, y, z) {
   for (let i = 0; i < 13; i++) { const t = i / 12, lx = mix(0, .165, t), ly = 1.365 + .075 * t * t, lz = .212 - .03 * t; const u = i % 2 ? [.004, .011, .011] : [.013, .009, .004]; d = min(d, abs(ell(x - lx, y - ly, z - lz, u[0] + .006, u[1] + .004, u[2] + .006)) - .0032); }
   return d;
 }
-function knight(X, y, z) {
-  const x = abs(X); let d = smin(ell(x, y - 1.36, z, .2, .22, .155), ell(x, y - 1.12, z, .15, .16, .118), .07); d = smin(d, cap(x, y, z, [0, 1.5, .13], [0, 1.15, .13], .02, .008), .06);
-  d = min(d, max(ell(x, y - .92, z, .2 + .008 * sin(y * 150), .2, .16 + .008 * sin(y * 150)), y - 1.05)); d = max(d, -(y > .4 && y < .8 ? box(x, y - .7, z, .012, .12, .3) : 1));
-  d = min(d, arm(X, y, z, [.25, 1.51, 0], [.36, 1.23, .02], [.33, 1.13, .25], false), arm(X, y, z, [-.25, 1.51, 0], [-.35, 1.22, -.01], [-.3, 1.0, .1], false));
-  d = min(d, cap(x, y, z, [.11, .92, 0], [.125, .52, .015], .092, .07, 4), ell(x - .125, y - .51, z - .025, .072, .08, .075), cap(x, y, z, [.125, .48, .01], [.135, .12, -.01], .068, .05), cap(x, y, z, [.135, .09, 0], [.15, .045, .17], .058, .036, 5, .006));
-  // helm with a sharp visor
-  const h = y - 1.76; let helm = ell(x, h, z - .0, .112, .155, .135); helm = smin(helm, cap(x, h, z, [0, .02, .09], [0, -.05, .17], .05, .018), .06); helm = smin(helm, cap(x, h, z, [0, .14, -.06], [0, .1, .1], .012, .008), .03); helm = smin(helm, ell(x, y - 1.61, z, .12, .05, .12), .03);
-  helm = smax(helm, -box(x - .045, h - .028 + x * .1, z - .13, .036, .0055, .07, .002), .003); for (let i = 0; i < 4; i++) helm = max(helm, -(hypot(x - .026 - i * .013, h + .04 + (i % 2) * .014) - .0035 + (z > .05 ? 0 : 1)));
-  d = min(d, helm); const px = X - .33, pz = z - .345; d = min(d, max(hypot(px, pz) - .0155, abs(y - 1.25) - 1.25));
-  const by = y - 2.3; d = min(d, max(abs(pz) - .006 - .01 * smooth(.2, 0, abs(px)), hypot(px + .02, by) - .17, -(hypot(px + .2, by) - .13), -px - .02 - .0), cap(px, by, pz * 1.6, [0, .16, 0], [0, .48, 0], .024, .002), cap(px, by, pz * 2, [0, 0, 0], [-.17, -.03, 0], .03, .004));
-  return wear(d, X, y, z);
+// ---- The witches: robe and hat, skin, hair, staff ----
+const lean = (y) => .1 * smooth(.95, 1.62, y);
+function witchCloth(X, y, z0) {
+  const z = z0 - lean(y), x = abs(X), a = atan2(X, z), r = hypot(X, z * 1.18), ca = cos(a), sa = sin(a);
+  const R = y < 1.05 ? mix(.37, .165, smooth(.05, 1.05, y) ** .8) : mix(.165, .19, smooth(1.05, 1.35, y));
+  const folds = (.13 * smooth(1.25, .2, y) + .03) * crease(ca * 3.6 + 4, sa * 3.6, y * .8) + .03 * crease(X * 9, y * 8, z * 9) + .02 * exp(-(((y - 1.03) / .022) ** 2)) - .034 * exp(-(((y - 1.03) / .016) ** 2));
+  let d = max((r - R + folds) * .72, y - 1.4, .06 + .34 * smooth(.42, .7, noise(ca * 10.5, sa * 10.5, 2)) + .24 * noise(ca * 24, sa * 24, 5) - y);
+  let cape = ell(x, y - 1.34, z + .01, .27, .15, .185) - .075 * crease(X * 7, y * 5 + x * 6, z * 7); d = min(d, max(cape - .012, 1.0 + .3 * smooth(.35, .7, noise(X * 21, 1, z * 21)) - y));
+  let sl = smin(cap(x, y, z0, [.21, 1.36, .09], [.35, 1.12, .17], .07, .066), cap(x, y, z0, [.35, 1.12, .17], [.265, 1.13, .38], .06, .1), .05) - .022 * crease(X * 10, y * 9, z0 * 10); sl = smin(sl, cap(x, y, z0, [.31, 1.06, .24], [.3, .74, .29], .06, .008), .07); sl = min(sl, cap(x, y, z0, [.37, 1.08, .2], [.385, .66, .19], .034, .006), cap(x, y, z0, [.26, 1.05, .3], [.245, .82, .33], .028, .005)); sl = smax(sl, -cap(x, y, z0, [.262, 1.13, .33], [.25, 1.135, .46], .05, .094), .01); d = smin(d, sl, .03);
+  // the hat: a wide bent brim and a crooked, crumpled cone
+  const hx = X, hz = z0 - .085, hr = hypot(hx, hz), ha = atan2(hx, hz), by = 1.775 + .035 * sin(ha * 2 + .7) + .022 * sin(ha * 5) - .16 * hr * hr - .05 * smooth(.1, .35, hz); d = min(d, max(abs(y - by) - .011, hr - .345 + .035 * noise(cos(ha) * 4, sin(ha) * 4, 5)));
+  const k = .022 * crease(X * 5, y * 13, z0 * 6); let cone = smin(cap(X, y, z0, [0, 1.79, .08], [.015, 2.02, .03], .138, .088), cap(X, y, z0, [.015, 2.02, .03], [.07, 2.2, -.06], .086, .05), .03); cone = smin(cone, cap(X, y, z0, [.07, 2.2, -.06], [.03, 2.25, -.25], .05, .006), .025) - .012 + k; d = smin(d, max(cone, 1.77 - y), .012);
+  d = min(d, max(abs(hr - .142) - .012, abs(y - 1.83) - .02));
+  return smax(d, -ell(X, y - 1.64, z0 - .12, .1, .115, .12), .02);
 }
-const parts = { throne: [throne, [-1.3, -.03, -.68, 1.3, 4.45, .97], .0188], skull: [skull, [-.1, -.14, -.12, .1, .115, .115], .0036], skullSmall: [skull, [-.1, -.14, -.12, .1, .115, .115], .0062], mask: [mask, [-.13, 1.57, -.06, .13, 1.93, .26], .0027], steel: [steel, [-.7, -.02, -.23, .7, 2.15, .98], .0092], cloth: [cloth, [-1.02, -.01, -.36, 1.02, 2.1, 1.0], .0126], gold: [gold, [-.27, .9, -.2, .27, 1.52, .26], .0052], knight: [knight, [-.5, -.02, -.2, .56, 2.84, .5], .0142] };
+function witchSkin(X, y, z) {
+  const x = abs(X), Y = y - 1.655, Z = z - .115;
+  const jx = X - .01 * smooth(-.04, -.14, Y);
+  let d = ell(x, Y - .012, Z, .072, .1, .086); d = smin(d, ell(x - .05, Y + .018, Z - .052, .019, .013, .024), .016); d = smin(d, cap(x, Y, Z, [.006, .034, .088], [.06, .052, .058], .012, .008), .012);
+  // long jaw hung on two thin strips of cheek
+  d = smin(d, cap(x, Y, Z, [.056, -.02, .035], [.036, -.13, .056], .012, .011), .016); d = smin(d, cap(jx, Y, Z, [-.03, -.142, .062], [.03, -.142, .062], .0125, .0125), .012); d = smin(d, cap(jx, Y, Z, [0, -.146, .066], [.004, -.178, .098], .015, .005), .014);
+  d = smin(d, cap(x, Y, Z, [0, .03, .08], [.002, -.004, .137], .011, .0145), .012); d = smin(d, cap(X, Y, Z, [.002, -.004, .137], [-.004, -.042, .143], .0135, .004), .009); d = smax(d, -ell(x - .008, Y + .026, Z - .118, .0045, .007, .012), .003);
+  d = smax(d, -ell(x - .033, Y - .008, Z - .086, .0225, .0205, .044), .006); d = smax(d, -ell(x - .056, Y + .062, Z - .066, .017, .036, .026), .016); d = smax(d, -ell(x - .073, Y - .04, Z - .035, .014, .03, .03), .014);
+  d = smax(d, -ell(jx, Y + .092, Z - .088, .029 + .004 * sin(Y * 160), .044, .075), .005);
+  // needle teeth, no two alike
+  for (let i = 0; i < 7; i++) { const u = (i - 3) * .0078, k = .5 + .5 * sin(i * 5.3 + 1), zt = .078 - u * u * 14; d = min(d, cap(X, Y, Z, [u, -.05, zt], [u + .002 * (k - .5), -.066 - .014 * k, zt + .004], .0036, .0008)); if (i % 3 !== 1) d = min(d, cap(jx, Y, Z, [u, -.134, zt - .002], [u - .001, -.112 - .012 * (1 - k), zt + .002], .0034, .0008)); }
+  // skin shrunk to the skull: cracks, brow furrows, tendons
+  d += .0075 * crease(X * 26, y * 34, z * 26) + .0035 * exp(-(((sin(Y * 190 + x * 30) - .9) / .3) ** 2)) * smooth(.03, .06, Y) - .004 * (noise(X * 60, y * 120, z * 60) - .5);
+  { let n = cap(x, y, z, [0, 1.4, .055], [0, 1.58, .095], .034, .036); for (const q of [.018, .034]) n = smin(n, cap(x, y, z, [q * .7, 1.4, .1], [q * 1.2, 1.56, .125], .0065, .0055), .007); d = smin(d, n, .014); }
+  // one hand grips the staff, the other lifts a flame
+  const g = X > 0, P = g ? [.262, 1.15, .455] : [-.262, 1.15, .465]; d = min(d, cap(X, y, z, [P[0], 1.13, .3], [P[0], P[1] - .005, P[2] - .03], .024, .019)); d = smin(d, ell(X - P[0], y - P[1], z - P[2], g ? .026 : .038, g ? .04 : .017, .036), .015);
+  for (let i = 0; i < 4; i++) { const f = i - 1.5; if (g) { const h = P[1] + f * .021; d = smin(d, cap(X, y, z, [P[0] - .02, h, P[2] + .01], [P[0] + .022, h + .004, P[2] + .047], .0095, .008), .005); d = smin(d, cap(X, y, z, [P[0] + .022, h + .004, P[2] + .047], [P[0] + .036, h - .03, P[2] + .0], .0075, .001), .004); }
+    else { const u = P[0] + f * .021; d = smin(d, cap(X, y, z, [u, P[1] + .002, P[2] + .025], [P[0] + f * .038, P[1] + .012, P[2] + .088], .0095, .0085), .006); d = smin(d, cap(X, y, z, [P[0] + f * .038, P[1] + .012, P[2] + .088], [P[0] + f * .05, P[1] + .098 + .012 * sin(i * 3), P[2] + .118], .0082, .001), .004); } }
+  if (!g) d = smin(d, cap(X, y, z, [P[0] + .03, P[1], P[2]], [P[0] + .075, P[1] + .05, P[2] + .04], .0105, .002), .006);
+  return d;
+}
+function witchHair(X, y, z) { const x = abs(X), a = atan2(X, z - .07); let d = ell(x, y - 1.56, z - .06, .115, .36, .115); d += .034 * (noise(cos(a) * 13, sin(a) * 13, y * 2.2) - .42) + .011 * sin(a * 31 + 6 * noise(X * 5, y * 4, z * 5)); d = max(d, 1.2 + .3 * noise(cos(a) * 9, sin(a) * 9, 1) - y, y - 1.78); d = smax(d, -ell(x, y - 1.58, z - .2, .064, .3, .13), .012);
+  for (const [p, q, e, w] of [[-.05, -.028, 1.47, .0065], [-.022, -.04, 1.59, .0045], [.044, .058, 1.4, .007], [.06, .05, 1.5, .005], [-.066, -.07, 1.34, .008]]) d = min(d, cap(X + .006 * sin(y * 38 + p * 90), y, z, [p, 1.77, .185], [q, e, .222], w, .0012)); return d; }
+function witchStaff(X, y, z) { const wx = .262 + .02 * sin(y * 5.2) + .008 * sin(y * 17), wz = .487 + .014 * sin(y * 4 + 2); let d = max(hypot(X - wx, z - wz) - .0165 - .005 * sin(y * 31 + 3 * atan2(X - wx, z - wz)) - .008 * smooth(1.7, 2.1, y), y - 2.12, .06 - y);
+  const bx = .262 + .02 * sin(2.1 * 5.2) + .008 * sin(2.1 * 17), bz = .487 + .014 * sin(10.4); for (let i = 0; i < 4; i++) { const t = i * PI / 2 + .5, c = cos(t), s = sin(t); d = smin(d, cap(X, y, z, [bx, 2.08, bz], [bx + c * .075, 2.19, bz + s * .075], .016, .012), .02); d = min(d, cap(X, y, z, [bx + c * .075, 2.19, bz + s * .075], [bx + c * .02, 2.36 + i * .025, bz + s * .02], .012, .002)); } return d + .004 * (noise(X * 50, y * 20, z * 50) - .5); }
+const parts = { witchCloth: [witchCloth, [-.46, .04, -.33, .46, 2.34, .52], .0145], witchSkin: [witchSkin, [-.36, 1.08, .0, .33, 1.79, .62], .0046], witchHair: [witchHair, [-.16, 1.18, -.1, .16, 1.8, .24], .0078], witchStaff: [witchStaff, [.14, .04, .38, .39, 2.48, .6], .0088], throne: [throne, [-1.3, -.03, -.68, 1.3, 4.45, .97], .0188], skull: [skull, [-.1, -.14, -.12, .1, .115, .115], .0036], skullSmall: [skull, [-.1, -.14, -.12, .1, .115, .115], .0062], mask: [mask, [-.13, 1.57, -.06, .13, 1.93, .26], .0027], steel: [steel, [-.7, -.02, -.23, .7, 2.15, .98], .0092], cloth: [cloth, [-1.02, -.01, -.36, 1.02, 2.1, 1.0], .0126], gold: [gold, [-.27, .9, -.2, .27, 1.52, .26], .0052] };
 
 function mesh([f, [x0, y0, z0, x1, y1, z1], s]) {
   const nx = Math.ceil((x1 - x0) / s) + 1, ny = Math.ceil((y1 - y0) / s) + 1, nz = Math.ceil((z1 - z0) / s) + 1, G = new Float32Array(nx * ny * nz), id = (i, j, k) => i + nx * (j + ny * k), B = 6;
